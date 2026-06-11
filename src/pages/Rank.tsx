@@ -15,6 +15,9 @@ import {
   Users,
   CheckCircle2,
   Gift,
+  Zap,
+  Swords,
+  Flame,
 } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import Avatar from "@/components/Avatar";
@@ -30,6 +33,8 @@ const titleIconMap: Record<string, any> = {
   target: Target,
   "shopping-bag": ShoppingBag,
   calendar: Calendar,
+  zap: Zap,
+  crown: Crown,
 };
 
 export default function Rank() {
@@ -41,6 +46,7 @@ export default function Rank() {
     rewards,
     currentMemberId,
     getMemberStats,
+    challenges,
   } = useAppStore();
 
   const [rankType, setRankType] = useState<RankType>("week");
@@ -127,6 +133,23 @@ export default function Rank() {
 
     const maxTaskCount = Math.max(...Object.values(memberTaskCount), 1);
 
+    const weekStartTimestamp = weekStart.getTime();
+    const weekChallenges = challenges.filter(
+      (c) => new Date(c.createdAt).getTime() >= weekStartTimestamp
+    );
+    const totalChallenges = weekChallenges.length;
+    const completedChallenges = weekChallenges.filter(
+      (c) => c.status === "completed"
+    ).length;
+    const challengeWinRate =
+      completedChallenges > 0
+        ? Math.round(
+            (completedChallenges /
+              weekChallenges.filter((c) => c.status !== "pending" && c.status !== "rejected").length) *
+              100
+          )
+        : 0;
+
     return {
       completionRate,
       topRewards,
@@ -134,6 +157,8 @@ export default function Rank() {
       maxTaskCount,
       totalTasks: weekTaskLogs.length,
       totalRedeems: redeemLogs.filter((rl) => rl.time >= weekStartStr).length,
+      totalChallenges,
+      challengeWinRate,
     };
   };
 
@@ -260,6 +285,23 @@ export default function Rank() {
                       <span className={`font-bold ${isCurrentUser ? "text-purple-600" : "text-gray-800"}`}>
                         {member.name}
                       </span>
+                      {member.titles.includes("t7") ? (
+                        <div
+                          className="flex items-center gap-0.5 px-1.5 py-0.5 bg-gradient-to-r from-yellow-100 to-amber-100 rounded-full border border-yellow-300 shadow-sm"
+                          title="不败战神"
+                        >
+                          <Crown className="w-3.5 h-3.5 text-yellow-500 drop-shadow-sm" />
+                          <span className="text-[10px] font-bold text-yellow-700">战神</span>
+                        </div>
+                      ) : member.titles.includes("t6") ? (
+                        <div
+                          className="flex items-center gap-0.5 px-1.5 py-0.5 bg-gradient-to-r from-orange-100 to-red-100 rounded-full border border-orange-300 shadow-sm"
+                          title="挑战王"
+                        >
+                          <Zap className="w-3.5 h-3.5 text-orange-500 drop-shadow-sm" />
+                          <span className="text-[10px] font-bold text-orange-700">挑战王</span>
+                        </div>
+                      ) : null}
                       {getTrendIcon(member)}
                       {member.titles.length > 0 && (
                         <div className="flex gap-1">
@@ -415,6 +457,47 @@ export default function Rank() {
               </div>
             </div>
 
+            <div className="bg-gradient-to-br from-red-50 to-orange-50 rounded-xl p-4 space-y-3 border border-red-100">
+              <h4 className="font-bold text-gray-800 flex items-center gap-2 mb-2">
+                <Swords className="w-4 h-4 text-red-500" />
+                挑战统计
+              </h4>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500 flex items-center gap-2">
+                  <Trophy className="w-4 h-4" />
+                  挑战胜利
+                </span>
+                <span className="font-bold text-green-600">{selectedMemberStats.challengeWins} 次</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500 flex items-center gap-2">
+                  <Minus className="w-4 h-4" />
+                  挑战失败
+                </span>
+                <span className="font-bold text-red-500">{selectedMemberStats.challengeLosses} 次</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500 flex items-center gap-2">
+                  <Flame className="w-4 h-4" />
+                  当前连胜
+                </span>
+                <span className={`font-bold ${selectedMemberStats.challengeStreak >= 3 ? "text-orange-500" : "text-gray-800"}`}>
+                  {selectedMemberStats.challengeStreak} 连胜
+                </span>
+              </div>
+              {(selectedMemberStats.challengeWins + selectedMemberStats.challengeLosses) > 0 && (
+                <div className="flex justify-between items-center pt-2 border-t border-orange-100">
+                  <span className="text-gray-500 flex items-center gap-2">
+                    <BarChart3 className="w-4 h-4" />
+                    胜率
+                  </span>
+                  <span className="font-bold text-purple-600">
+                    {Math.round((selectedMemberStats.challengeWins / (selectedMemberStats.challengeWins + selectedMemberStats.challengeLosses)) * 100)}%
+                  </span>
+                </div>
+              )}
+            </div>
+
             {selectedMemberData.titles.length > 0 && (
               <div>
                 <h4 className="font-bold text-gray-800 mb-2">获得称号</h4>
@@ -530,6 +613,14 @@ export default function Rank() {
               <div className="bg-pink-50 rounded-xl p-3 text-center">
                 <div className="text-2xl font-bold text-pink-500">{adminStats.totalRedeems}</div>
                 <div className="text-xs text-pink-600">本周兑换</div>
+              </div>
+              <div className="bg-red-50 rounded-xl p-3 text-center">
+                <div className="text-2xl font-bold text-red-500">{adminStats.totalChallenges}</div>
+                <div className="text-xs text-red-600">挑战总数</div>
+              </div>
+              <div className="bg-purple-50 rounded-xl p-3 text-center">
+                <div className="text-2xl font-bold text-purple-500">{adminStats.challengeWinRate}%</div>
+                <div className="text-xs text-purple-600">挑战胜率</div>
               </div>
             </div>
           </div>

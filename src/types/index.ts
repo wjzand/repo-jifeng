@@ -6,6 +6,65 @@ export type RedeemStatus = "pending" | "fulfilled" | "expired";
 export type PointExpiry = "none" | "year_end";
 export type RankType = "week" | "month" | "total";
 
+export type ChallengeType = "speed" | "quantity" | "free";
+export type ChallengeStatus = "pending" | "active" | "completed" | "rejected" | "expired";
+export type ItemType = "double_points" | "skip_approval" | "skip_task";
+
+export interface WheelPrize {
+  id: string;
+  name: string;
+  type: "points" | "item" | "spin_again" | "none";
+  value?: number;
+  itemType?: ItemType;
+  color: string;
+  icon: string;
+  weight: number;
+}
+
+export interface Item {
+  id: string;
+  memberId: string;
+  type: ItemType;
+  name: string;
+  description: string;
+  count: number;
+  obtainedFrom: string;
+  obtainedAt: string;
+}
+
+export interface Challenge {
+  id: string;
+  type: ChallengeType;
+  title: string;
+  initiatorId: string;
+  opponentId: string;
+  stake: number;
+  taskId?: string;
+  taskCategory?: TaskCategory;
+  description?: string;
+  status: ChallengeStatus;
+  message?: string;
+  initiatorCompletedAt?: string;
+  opponentCompletedAt?: string;
+  initiatorCount?: number;
+  opponentCount?: number;
+  winnerId?: string;
+  endDate: string;
+  createdAt: string;
+  resolvedAt?: string;
+  initiatorApplyVerdict?: boolean;
+  opponentConfirmVerdict?: boolean;
+  verdictReason?: string;
+}
+
+export interface SpinRecord {
+  id: string;
+  memberId: string;
+  prizeId: string;
+  prizeName: string;
+  time: string;
+}
+
 export interface Member {
   id: string;
   name: string;
@@ -109,6 +168,34 @@ export interface MemberStats {
   habitTasks: number;
   totalRedeems: number;
   maxStreak: number;
+  challengeWins: number;
+  challengeLosses: number;
+  challengeStreak: number;
+}
+
+export interface WheelDailyState {
+  memberId: string;
+  date: string;
+  freeSpinsUsed: number;
+  bonusSpins: number;
+}
+
+export interface AppData {
+  members: Member[];
+  tasks: Task[];
+  taskLogs: TaskLog[];
+  pointLogs: PointLog[];
+  rewards: Reward[];
+  redeemLogs: RedeemLog[];
+  settings: Settings;
+  currentMemberId: string;
+  isInitialized: boolean;
+  challenges: Challenge[];
+  items: Item[];
+  spinRecords: SpinRecord[];
+  wheelDailyStates: WheelDailyState[];
+  lastWheelResetDate: string;
+  tasksUsedInSpeedChallenge: { taskId: string; date: string; challengeId: string }[];
 }
 
 export interface Notification {

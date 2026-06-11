@@ -1,4 +1,4 @@
-import type { Member, Task, Reward, TaskLog, PointLog, RedeemLog, Settings } from "@/types";
+import type { Member, Task, Reward, TaskLog, PointLog, RedeemLog, Settings, WheelPrize } from "@/types";
 
 const today = new Date();
 const formatDate = (date: Date) => date.toISOString().split("T")[0];
@@ -454,5 +454,99 @@ export const titleDefinitions = [
     name: "全勤之星",
     description: "连续打卡30天",
     icon: "calendar",
+  },
+  {
+    id: "t6",
+    name: "挑战王",
+    description: "连续挑战获胜3次",
+    icon: "zap",
+  },
+  {
+    id: "t7",
+    name: "不败战神",
+    description: "累计挑战获胜10次",
+    icon: "crown",
+  },
+];
+
+export const wheelPrizePool: WheelPrize[] = [
+  {
+    id: "p1",
+    name: "5积分",
+    type: "points",
+    value: 5,
+    color: "#FF6B6B",
+    icon: "coins",
+    weight: 25,
+  },
+  {
+    id: "p2",
+    name: "10积分",
+    type: "points",
+    value: 10,
+    color: "#4ECDC4",
+    icon: "coins",
+    weight: 20,
+  },
+  {
+    id: "p3",
+    name: "20积分",
+    type: "points",
+    value: 20,
+    color: "#FFE66D",
+    icon: "coins",
+    weight: 12,
+  },
+  {
+    id: "p4",
+    name: "50积分",
+    type: "points",
+    value: 50,
+    color: "#95E1D3",
+    icon: "coins",
+    weight: 5,
+  },
+  {
+    id: "p5",
+    name: "双倍积分卡",
+    type: "item",
+    itemType: "double_points",
+    color: "#A8E6CF",
+    icon: "sparkles",
+    weight: 10,
+  },
+  {
+    id: "p6",
+    name: "免审核卡",
+    type: "item",
+    itemType: "skip_approval",
+    color: "#DDA0DD",
+    icon: "shield-check",
+    weight: 8,
+  },
+  {
+    id: "p7",
+    name: "免做卡",
+    type: "item",
+    itemType: "skip_task",
+    color: "#FFD93D",
+    icon: "ticket",
+    weight: 8,
+  },
+  {
+    id: "p8",
+    name: "再转一次",
+    type: "spin_again",
+    color: "#FF8C94",
+    icon: "refresh-cw",
+    weight: 5,
+  },
+  {
+    id: "p9",
+    name: "谢谢参与",
+    type: "none",
+    color: "#E8E8E8",
+    icon: "smile",
+    weight: 7,
   },
 ];

@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Settings, Shield, Clock, Calendar, Trash2, Plus, Minus } from "lucide-react";
+import { Settings, Shield, Clock, Calendar, Trash2, Plus, Minus, Sparkles, ShieldCheck, Ticket } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import Modal from "@/components/Modal";
 import Button from "@/components/Button";
 import Avatar from "@/components/Avatar";
+import Empty from "@/components/Empty";
 
 export default function SettingsModal() {
   const {
@@ -12,10 +13,11 @@ export default function SettingsModal() {
     settings,
     updateSettings,
     adjustPoints,
+    getItemsForMember,
   } = useAppStore();
 
   const [show, setShow] = useState(false);
-  const [activeTab, setActiveTab] = useState<"general" | "members">("general");
+  const [activeTab, setActiveTab] = useState<"general" | "members" | "items">("items");
   const [selectedMemberForAdjust, setSelectedMemberForAdjust] = useState<string | null>(null);
   const [adjustAmount, setAdjustAmount] = useState(5);
   const [adjustReason, setAdjustReason] = useState("");
@@ -39,12 +41,44 @@ export default function SettingsModal() {
     }
   };
 
-  if (!isAdmin) return null;
+  const handleOpenModal = () => {
+    if (!isAdmin) {
+      setActiveTab("items");
+    } else if (activeTab !== "general" && activeTab !== "members" && activeTab !== "items") {
+      setActiveTab("general");
+    }
+    setShow(true);
+  };
+
+  const itemIconMap: Record<string, typeof Sparkles> = {
+    double_points: Sparkles,
+    skip_approval: ShieldCheck,
+    skip_task: Ticket,
+  };
+
+  const itemColorMap: Record<string, string> = {
+    double_points: "bg-gradient-to-br from-yellow-100 to-amber-100",
+    skip_approval: "bg-gradient-to-br from-green-100 to-emerald-100",
+    skip_task: "bg-gradient-to-br from-blue-100 to-cyan-100",
+  };
+
+  const itemIconColorMap: Record<string, string> = {
+    double_points: "text-amber-500",
+    skip_approval: "text-green-600",
+    skip_task: "text-blue-600",
+  };
+
+  const memberItems = getItemsForMember(currentMemberId);
+
+  const formatDateTime = (dateStr: string) => {
+    const date = new Date(dateStr);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  };
 
   return (
     <>
       <button
-        onClick={() => setShow(true)}
+        onClick={handleOpenModal}
         className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/30 transition-colors"
       >
         <Settings className="w-5 h-5 text-white" />
@@ -53,21 +87,33 @@ export default function SettingsModal() {
       <Modal isOpen={show} onClose={() => setShow(false)} title="设置">
         <div className="space-y-4">
           <div className="flex bg-gray-100 rounded-xl p-1">
+            {isAdmin && (
+              <>
+                <button
+                  onClick={() => setActiveTab("general")}
+                  className={`flex-1 py-2 px-3 rounded-lg font-medium transition-all text-sm ${
+                    activeTab === "general" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
+                  }`}
+                >
+                  通用设置
+                </button>
+                <button
+                  onClick={() => setActiveTab("members")}
+                  className={`flex-1 py-2 px-3 rounded-lg font-medium transition-all text-sm ${
+                    activeTab === "members" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
+                  }`}
+                >
+                  积分管理
+                </button>
+              </>
+            )}
             <button
-              onClick={() => setActiveTab("general")}
-              className={`flex-1 py-2 px-4 rounded-lg font-medium transition-all ${
-                activeTab === "general" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
+              onClick={() => setActiveTab("items")}
+              className={`flex-1 py-2 px-3 rounded-lg font-medium transition-all text-sm ${
+                activeTab === "items" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
               }`}
             >
-              通用设置
-            </button>
-            <button
-              onClick={() => setActiveTab("members")}
-              className={`flex-1 py-2 px-4 rounded-lg font-medium transition-all ${
-                activeTab === "members" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
-              }`}
-            >
-              积分管理
+              我的道具
             </button>
           </div>
 
@@ -219,6 +265,55 @@ export default function SettingsModal() {
                   </div>
                 </button>
               ))}
+            </div>
+          )}
+
+          {activeTab === "items" && (
+            <div className="space-y-4">
+              {memberItems.length === 0 ? (
+                <Empty
+                  icon={<Ticket className="w-full h-full" />}
+                  title="暂无道具"
+                  description="完成挑战或参与活动获取道具吧！"
+                />
+              ) : (
+                <div className="grid grid-cols-1 gap-3">
+                  {memberItems.map((item) => {
+                    const IconComponent = itemIconMap[item.type] || Sparkles;
+                    const bgColor = itemColorMap[item.type] || "bg-gray-100";
+                    const iconColor = itemIconColorMap[item.type] || "text-gray-600";
+                    return (
+                      <div
+                        key={item.id}
+                        className={`relative rounded-2xl p-4 shadow-sm ${bgColor}`}
+                      >
+                        <div className="absolute -top-2 -right-2">
+                          <span className="inline-flex items-center justify-center min-w-7 h-7 px-2 rounded-full bg-red-500 text-white text-xs font-bold shadow-md">
+                            ×{item.count}
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-3">
+                          <div className={`w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-sm ${iconColor}`}>
+                            <IconComponent className="w-6 h-6" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-bold text-gray-800 mb-1">{item.name}</h4>
+                            <p className="text-sm text-gray-600 mb-2">{item.description}</p>
+                            <div className="flex flex-wrap gap-2 text-xs text-gray-500">
+                              <span className="inline-flex items-center gap-1 px-2 py-1 bg-white/60 rounded-lg">
+                                来源：{item.obtainedFrom}
+                              </span>
+                              <span className="inline-flex items-center gap-1 px-2 py-1 bg-white/60 rounded-lg">
+                                获取：{formatDateTime(item.obtainedAt)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

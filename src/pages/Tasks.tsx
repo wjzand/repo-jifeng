@@ -7,6 +7,8 @@ import {
   History,
   Calendar,
   Sparkles,
+  ShieldCheck,
+  Ticket,
   Trash2,
   ChevronRight,
   Filter,
@@ -42,6 +44,9 @@ export default function Tasks() {
     approveTask,
     getPendingApprovals,
     hasCompletedTaskToday,
+    getItemCount,
+    useSkipTaskItem,
+    settings,
   } = useAppStore();
 
   const [activeTab, setActiveTab] = useState<"tasks" | "logs" | "pending">("tasks");
@@ -49,6 +54,8 @@ export default function Tasks() {
   const [showAddTask, setShowAddTask] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [showDoublePointsModal, setShowDoublePointsModal] = useState<string | null>(null);
+  const [pendingTaskClick, setPendingTaskClick] = useState<{ taskId: string; e: React.MouseEvent; useSkipApproval: boolean } | null>(null);
   const [newTask, setNewTask] = useState({
     name: "",
     category: "家务" as TaskCategory,
@@ -82,9 +89,31 @@ export default function Tasks() {
     .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
     .slice(0, 20);
 
-  const handleCompleteTask = (taskId: string, e: React.MouseEvent) => {
+  const handleCompleteTask = (taskId: string, e: React.MouseEvent, useDoublePoints = false, useSkipApproval = false) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    completeTask(taskId, currentMemberId, rect.left + rect.width / 2, rect.top);
+    completeTask(taskId, currentMemberId, rect.left + rect.width / 2, rect.top, useDoublePoints, useSkipApproval);
+  };
+
+  const handleDoublePointsConfirm = (useDouble: boolean) => {
+    if (pendingTaskClick) {
+      handleCompleteTask(pendingTaskClick.taskId, pendingTaskClick.e, useDouble, pendingTaskClick.useSkipApproval);
+      setPendingTaskClick(null);
+    }
+    setShowDoublePointsModal(null);
+  };
+
+  const handleSkipTask = (taskId: string) => {
+    useSkipTaskItem(taskId, currentMemberId);
+  };
+
+  const handleCompleteWithItems = (taskId: string, e: React.MouseEvent, skipApproval = false) => {
+    const doublePointsCount = getItemCount(currentMemberId, "double_points");
+    if (doublePointsCount > 0) {
+      setPendingTaskClick({ taskId, e, useSkipApproval: skipApproval });
+      setShowDoublePointsModal(taskId);
+    } else {
+      handleCompleteTask(taskId, e, false, skipApproval);
+    }
   };
 
   const handleAddTask = () => {
@@ -140,7 +169,7 @@ export default function Tasks() {
           )}
         </div>
 
-        <div className="flex bg-white/20 backdrop-blur-sm rounded-xl p-1">
+        <div className="flex bg-white/20 backdrop-blur-sm rounded-xl p-1 mb-3">
           {[
             { key: "tasks", label: "任务清单" },
             { key: "pending", label: `待审核${pendingApprovals.length > 0 ? ` (${pendingApprovals.length})` : ""}` },
@@ -159,6 +188,31 @@ export default function Tasks() {
             </button>
           ))}
         </div>
+
+        {(getItemCount(currentMemberId, "double_points") > 0 ||
+          getItemCount(currentMemberId, "skip_approval") > 0 ||
+          getItemCount(currentMemberId, "skip_task") > 0) && (
+          <div className="flex gap-2 flex-wrap">
+            {getItemCount(currentMemberId, "double_points") > 0 && (
+              <div className="relative inline-flex items-center gap-1 bg-yellow-100/90 backdrop-blur-sm px-3 py-1.5 rounded-full text-xs font-medium text-yellow-700">
+                <Sparkles className="w-3.5 h-3.5" />
+                双倍积分卡 ×{getItemCount(currentMemberId, "double_points")}
+              </div>
+            )}
+            {settings.requireApproval && getItemCount(currentMemberId, "skip_approval") > 0 && (
+              <div className="relative inline-flex items-center gap-1 bg-green-100/90 backdrop-blur-sm px-3 py-1.5 rounded-full text-xs font-medium text-green-700">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                免审核卡 ×{getItemCount(currentMemberId, "skip_approval")}
+              </div>
+            )}
+            {getItemCount(currentMemberId, "skip_task") > 0 && (
+              <div className="relative inline-flex items-center gap-1 bg-blue-100/90 backdrop-blur-sm px-3 py-1.5 rounded-full text-xs font-medium text-blue-700">
+                <Ticket className="w-3.5 h-3.5" />
+                免做卡 ×{getItemCount(currentMemberId, "skip_task")}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="px-4 py-4">
@@ -244,31 +298,73 @@ export default function Tasks() {
                         </div>
 
                         {isAssignedToMe && (
-                          <button
-                            onClick={(e) => !isCompleted && !isPending && handleCompleteTask(task.id, e)}
-                            disabled={isCompleted || isPending}
-                            className={`px-4 py-2 rounded-xl font-medium transition-all ${
-                              isCompleted
-                                ? "bg-green-100 text-green-600"
-                                : isPending
-                                ? "bg-yellow-100 text-yellow-600"
-                                : "bg-blue-500 text-white hover:bg-blue-600 active:scale-95"
-                            }`}
-                          >
-                            {isCompleted ? (
-                              <span className="flex items-center gap-1">
-                                <CheckCircle2 className="w-4 h-4" />
-                                已完成
-                              </span>
-                            ) : isPending ? (
-                              <span className="flex items-center gap-1">
-                                <Clock className="w-4 h-4" />
-                                审核中
-                              </span>
-                            ) : (
-                              "完成"
+                          <div className="flex items-center gap-2">
+                            {!isCompleted && !isPending && (
+                              <div className="flex items-center gap-1">
+                                {getItemCount(currentMemberId, "skip_task") > 0 && (
+                                  <button
+                                    onClick={() => handleSkipTask(task.id)}
+                                    title="使用免做卡"
+                                    className="relative p-2 rounded-xl bg-blue-50 text-blue-500 hover:bg-blue-100 active:scale-95 transition-all"
+                                  >
+                                    <Ticket className="w-4 h-4" />
+                                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm">
+                                      {getItemCount(currentMemberId, "skip_task")}
+                                    </span>
+                                  </button>
+                                )}
+                                {settings.requireApproval && getItemCount(currentMemberId, "skip_approval") > 0 && (
+                                  <button
+                                    onClick={(e) => !isCompleted && !isPending && handleCompleteWithItems(task.id, e, true)}
+                                    title="使用免审核卡完成"
+                                    className="relative p-2 rounded-xl bg-green-50 text-green-500 hover:bg-green-100 active:scale-95 transition-all"
+                                  >
+                                    <ShieldCheck className="w-4 h-4" />
+                                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm">
+                                      {getItemCount(currentMemberId, "skip_approval")}
+                                    </span>
+                                  </button>
+                                )}
+                                {getItemCount(currentMemberId, "double_points") > 0 && (
+                                  <button
+                                    onClick={(e) => !isCompleted && !isPending && handleCompleteWithItems(task.id, e, false)}
+                                    title="使用双倍积分卡完成"
+                                    className="relative p-2 rounded-xl bg-yellow-50 text-yellow-500 hover:bg-yellow-100 active:scale-95 transition-all"
+                                  >
+                                    <Sparkles className="w-4 h-4" />
+                                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm">
+                                      {getItemCount(currentMemberId, "double_points")}
+                                    </span>
+                                  </button>
+                                )}
+                              </div>
                             )}
-                          </button>
+                            <button
+                              onClick={(e) => !isCompleted && !isPending && handleCompleteTask(task.id, e)}
+                              disabled={isCompleted || isPending}
+                              className={`px-4 py-2 rounded-xl font-medium transition-all ${
+                                isCompleted
+                                  ? "bg-green-100 text-green-600"
+                                  : isPending
+                                  ? "bg-yellow-100 text-yellow-600"
+                                  : "bg-blue-500 text-white hover:bg-blue-600 active:scale-95"
+                              }`}
+                            >
+                              {isCompleted ? (
+                                <span className="flex items-center gap-1">
+                                  <CheckCircle2 className="w-4 h-4" />
+                                  已完成
+                                </span>
+                              ) : isPending ? (
+                                <span className="flex items-center gap-1">
+                                  <Clock className="w-4 h-4" />
+                                  审核中
+                                </span>
+                              ) : (
+                                "完成"
+                              )}
+                            </button>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -554,6 +650,37 @@ export default function Tasks() {
               maxLength={100}
             />
           </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={showDoublePointsModal !== null}
+        onClose={() => handleDoublePointsConfirm(false)}
+        title="使用双倍积分卡"
+        footer={
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => handleDoublePointsConfirm(false)}
+              className="flex-1"
+            >
+              不使用
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => handleDoublePointsConfirm(true)}
+              className="flex-1"
+            >
+              确认使用
+            </Button>
+          </div>
+        }
+      >
+        <div className="py-4 text-center">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-yellow-100 flex items-center justify-center">
+            <Sparkles className="w-8 h-8 text-yellow-500" />
+          </div>
+          <p className="text-gray-700">是否使用双倍积分卡？本次任务积分将翻倍</p>
         </div>
       </Modal>
     </div>
