@@ -404,6 +404,25 @@ export default function Redeem() {
         isOpen={showConfirmRedeem !== null}
         onClose={() => setShowConfirmRedeem(null)}
         title="确认兑换"
+        footer={showConfirmRedeem && (() => {
+          const reward = rewards.find((r) => r.id === showConfirmRedeem);
+          if (!reward) return null;
+          return (
+            <div className="flex gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => setShowConfirmRedeem(null)}
+                className="flex-1"
+              >
+                再想想
+              </Button>
+              <Button onClick={() => handleRedeem(reward.id)} className="flex-1">
+                <Check className="w-5 h-5" />
+                确认兑换
+              </Button>
+            </div>
+          );
+        })()}
       >
         {showConfirmRedeem && (() => {
           const reward = rewards.find((r) => r.id === showConfirmRedeem);
@@ -447,26 +466,22 @@ export default function Redeem() {
                   兑换成功后请联系管理员领取奖励
                 </p>
               </div>
-
-              <div className="flex gap-2">
-                <Button
-                  variant="secondary"
-                  onClick={() => setShowConfirmRedeem(null)}
-                  className="flex-1"
-                >
-                  再想想
-                </Button>
-                <Button onClick={() => handleRedeem(reward.id)} className="flex-1">
-                  <Check className="w-5 h-5" />
-                  确认兑换
-                </Button>
-              </div>
             </div>
           );
         })()}
       </Modal>
 
-      <Modal isOpen={showAddReward} onClose={() => setShowAddReward(false)} title="添加奖励">
+      <Modal
+        isOpen={showAddReward}
+        onClose={() => setShowAddReward(false)}
+        title="添加奖励"
+        footer={
+          <Button onClick={handleAddReward} disabled={!newReward.name.trim()} className="w-full">
+            <Plus className="w-5 h-5" />
+            添加奖励
+          </Button>
+        }
+      >
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">选择图标</label>
@@ -558,11 +573,6 @@ export default function Redeem() {
               maxLength={100}
             />
           </div>
-
-          <Button onClick={handleAddReward} disabled={!newReward.name.trim()} className="w-full">
-            <Plus className="w-5 h-5" />
-            添加奖励
-          </Button>
         </div>
       </Modal>
     </div>

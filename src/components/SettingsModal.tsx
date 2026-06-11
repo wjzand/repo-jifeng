@@ -228,6 +228,25 @@ export default function SettingsModal() {
         isOpen={selectedMemberForAdjust !== null}
         onClose={() => setSelectedMemberForAdjust(null)}
         title={adjustType === "bonus" ? "奖励积分" : "扣除积分"}
+        footer={
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => setSelectedMemberForAdjust(null)}
+              className="flex-1"
+            >
+              取消
+            </Button>
+            <Button
+              variant={adjustType === "bonus" ? "primary" : "danger"}
+              onClick={handleAdjustPoints}
+              disabled={!adjustReason.trim()}
+              className="flex-1"
+            >
+              确认
+            </Button>
+          </div>
+        }
       >
         {selectedMemberForAdjust && (
           <div className="space-y-4">
@@ -278,24 +297,6 @@ export default function SettingsModal() {
                       className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
                       maxLength={20}
                     />
-                  </div>
-
-                  <div className="flex gap-2">
-                    <Button
-                      variant="secondary"
-                      onClick={() => setSelectedMemberForAdjust(null)}
-                      className="flex-1"
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      variant={adjustType === "bonus" ? "primary" : "danger"}
-                      onClick={handleAdjustPoints}
-                      disabled={!adjustReason.trim()}
-                      className="flex-1"
-                    >
-                      确认
-                    </Button>
                   </div>
                 </>
               );

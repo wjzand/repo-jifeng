@@ -391,7 +391,17 @@ export default function Tasks() {
         )}
       </div>
 
-      <Modal isOpen={showAddTask} onClose={() => setShowAddTask(false)} title="添加任务">
+      <Modal
+        isOpen={showAddTask}
+        onClose={() => setShowAddTask(false)}
+        title="添加任务"
+        footer={
+          <Button onClick={handleAddTask} disabled={!newTask.name.trim()} className="w-full">
+            <Plus className="w-5 h-5" />
+            添加任务
+          </Button>
+        }
+      >
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">任务名称</label>
@@ -506,11 +516,6 @@ export default function Tasks() {
               maxLength={100}
             />
           </div>
-
-          <Button onClick={handleAddTask} disabled={!newTask.name.trim()} className="w-full">
-            <Plus className="w-5 h-5" />
-            添加任务
-          </Button>
         </div>
       </Modal>
 
@@ -518,19 +523,7 @@ export default function Tasks() {
         isOpen={showRejectModal !== null}
         onClose={() => setShowRejectModal(null)}
         title="驳回任务"
-      >
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">驳回原因</label>
-            <textarea
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="请输入驳回原因..."
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
-              rows={3}
-              maxLength={100}
-            />
-          </div>
+        footer={
           <div className="flex gap-2">
             <Button
               variant="secondary"
@@ -546,6 +539,20 @@ export default function Tasks() {
             >
               确认驳回
             </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">驳回原因</label>
+            <textarea
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="请输入驳回原因..."
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
+              rows={3}
+              maxLength={100}
+            />
           </div>
         </div>
       </Modal>
